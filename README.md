@@ -2,12 +2,12 @@
 
 [![Docker Pulls](https://img.shields.io/docker/pulls/caomingjun/warp)](https://hub.docker.com/r/caomingjun/warp)
 ![WARP version in latest image](https://img.shields.io/endpoint?url=https%3A%2F%2Fapi.caomingjun.com%2Fdockerhub-label%3Frepo%3Dcaomingjun%2Fwarp%26label%3DWARP_VERSION%26display%3DWARP%2520in%2520image)
-![GOST version in latest image](https://img.shields.io/endpoint?url=https%3A%2F%2Fapi.caomingjun.com%2Fdockerhub-label%3Frepo%3Dcaomingjun%2Fwarp%26label%3DGOST_VERSION%26display%3DGOST%2520in%2520image)
+![microsocks ref in latest image](https://img.shields.io/endpoint?url=https%3A%2F%2Fapi.caomingjun.com%2Fdockerhub-label%3Frepo%3Dcaomingjun%2Fwarp%26label%3DMICROSOCKS_REF%26display%3Dmicrosocks%2520in%2520image)
 
 Run official [Cloudflare WARP](https://1.1.1.1/) client in Docker.
 
 > [!NOTE]
-> Cannot guarantee that the [GOST](https://github.com/ginuerzh/gost) and WARP client contained in the image are the latest versions. If necessary, please [build your own image](#build).
+> Cannot guarantee that the [microsocks](https://github.com/rofl0r/microsocks) and WARP client contained in the image are the latest versions. If necessary, please [build your own image](#build).
 
 ## Usage
 
@@ -63,7 +63,7 @@ You can configure the container through the following environment variables:
 
 - `WARP_SLEEP`: The time to wait for the WARP daemon to start, in seconds. The default is 2 seconds. If the time is too short, it may cause the WARP daemon to not start before using the proxy, resulting in the proxy not working properly. If the time is too long, it may cause the container to take too long to start. If your server has poor performance, you can increase this value appropriately.
 - `WARP_LICENSE_KEY`: The license key of the WARP client, which is optional. If you have subscribed to WARP+ service, you can fill in the key in this environment variable. If you have not subscribed to WARP+ service, you can ignore this environment variable.
-- `GOST_ARGS`: The arguments passed to GOST. The default is `-L :1080`, which means to listen on port 1080 in the container at the same time through HTTP and SOCKS5 protocols. If you want to have UDP support or use advanced features provided by other protocols, you can modify this parameter. For more information, refer to [GOST documentation](https://v2.gost.run/en/). If you modify the port number, you may also need to modify the port mapping in the `docker-compose.yml`.
+- `MICROSOCKS_ARGS`: The arguments passed to microsocks. The default is `-p 1080`, which listens for SOCKS5 TCP proxy traffic on port 1080 in the container. If you modify the port number, you may also need to modify the port mapping in the `docker-compose.yml`.
 - `REGISTER_WHEN_MDM_EXISTS`: If set, will register consumer account (WARP or WARP+, in contrast to Zero Trust) even when `mdm.xml` exists. You usually don't need this, as `mdm.xml` are usually used for Zero Trust. However, some users may want to adjust advanced settings in `mdm.xml` while still using consumer account.
 - `BETA_FIX_HOST_CONNECTIVITY`: If set, will add checks for host connectivity into healthchecks and automatically fix it if necessary. See [host connectivity issue](docs/host-connectivity.md) for more information.
 - `WARP_ENABLE_NAT`: If set, will work as warp mode and turn NAT on. You can route L3 traffic through `warp-docker` to Warp. See [nat gateway](docs/nat-gateway.md) for more information.
@@ -74,25 +74,17 @@ For advanced usage or configurations, see [documentation](docs/README.md).
 
 ### Use other versions
 
-The tag of docker image is in the format of `{WARP_VERSION}-{GOST_VERSION}`, for example, `2023.10.120-2.11.5` means that the WARP client version is `2023.10.120` and the GOST version is `2.11.5`. If you want to use other versions, you can specify the tag in the `docker-compose.yml`.
+The tag of docker image is in the format of `{WARP_VERSION}-{MICROSOCKS_SHORT_SHA}`, for example, `2023.10.120-a1b2c3d4e5f6` means that the WARP client version is `2023.10.120` and the microsocks commit short SHA is `a1b2c3d4e5f6`. If you want to use other versions, you can specify the tag in the `docker-compose.yml`.
 
 You can also use the `latest` tag to use the latest version of the image.
 
 > [!NOTE]
-> You can access the image built by a certain commit by using the tag `{WARP_VERSION}-{GOST_VERSION}-{COMMIT_SHA}`. Not all commits have images built.
+> You can access the image built by a certain commit by using the tag `{WARP_VERSION}-{MICROSOCKS_SHORT_SHA}-{COMMIT_SHA}`. Not all commits have images built.
 
 > [!NOTE]
 > Not all version combinations are available. Do check [the list of tags in Docker Hub](https://hub.docker.com/r/caomingjun/warp/tags) before you use one. If the version you want is not available, you can [build your own image](#build).
 
-#### EXPERIMENTAL: Debian slim variant
-
-This repository now publishes an additional set of images based on Debian image `debian:bookworm-slim`. These images have the `slim-` prefix in their tags:
-
-- `slim-latest`
-- `slim-{WARP_VERSION}-{GOST_VERSION}`
-- `slim-{WARP_VERSION}-{GOST_VERSION}-{COMMIT_SHA}`
-
-The slim variants use a smaller base image (`debian:bookworm-slim`) to reduce image size and memory usage. However, tests are still ongoing to ensure that all functionalities work as expected. Use these images at your own risk. If you encounter any issues, please report them in the [issue #67](https://github.com/cmj2002/warp-docker/issues/67).
+Images are based on `debian:bookworm-slim` and are published for both `linux/amd64` and `linux/arm64`.
 
 ## Build
 
@@ -106,7 +98,7 @@ You can use Github Actions to build the image yourself.
    4. secret `DOCKER_PASSWORD`: generate a token in Docker Hub and fill in the token
 3. Manually trigger the workflow `Build and push image` in the Actions tab.
 
-This will build the image with the latest version of WARP client and GOST and push it to the specified registry. You can also specify the version of GOST by giving input to the workflow. Building image with custom WARP client version is not supported yet.
+This will build the image with the latest version of WARP client and microsocks and push it to the specified registry. You can also specify the git ref of microsocks by giving input to the workflow. Building image with custom WARP client version is not supported yet.
 
 If you want to build the image locally, you can use [`.github/workflows/build-publish.yml`](.github/workflows/build-publish.yml) as a reference.
 
@@ -114,7 +106,7 @@ If you want to build the image locally, you can use [`.github/workflows/build-pu
 
 ### Proxying UDP or even ICMP traffic
 
-The default `GOST_ARGS` is `-L :1080`, which provides HTTP and SOCKS5 proxy. If you want to proxy UDP or even ICMP traffic, you need to change the `GOST_ARGS`. Read the [GOST documentation](https://v2.gost.run/en/) for more information. If you modify the port number, you may also need to modify the port mapping in the `docker-compose.yml`.
+The default `MICROSOCKS_ARGS` is `-p 1080`, which provides a SOCKS5 TCP proxy. microsocks does not provide UDP or ICMP proxying. If you need UDP or ICMP support, use NAT mode by setting `WARP_ENABLE_NAT=1` and following [nat gateway](docs/nat-gateway.md).
 
 ### How to connect from another container
 

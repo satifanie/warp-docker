@@ -6,6 +6,9 @@
 > [!WARNING]
 > UDP support is not available in the proxy mode of WARP.
 
+> [!WARNING]
+> The image uses microsocks as the built-in proxy. microsocks does not support forwarding to an upstream proxy. WARP's proxy mode is useful only for commands that run inside the container, or for deployments where you provide your own forwarding layer.
+
 Use `docker exec -it warp bash` to get into the container and run the following commands:
 
 ```bash
@@ -18,13 +21,11 @@ Create a new healthcheck script `new-healthcheck.sh` with content:
 ```bash
 #!/bin/bash
 
-curl -fsS --socks5-hostname 127.0.0.1:1080 "https://cloudflare.com/cdn-cgi/trace" | grep -qE "warp=(plus|on)" || exit 1
+curl -fsS --proxy http://127.0.0.1:40000 "https://cloudflare.com/cdn-cgi/trace" | grep -qE "warp=(plus|on)" || exit 1
 exit 0
 ```
 
-Update the `docker-compose.yml` file:
-1. set env `GOST_ARGS` to `-L :1080 -F=127.0.0.1:40000`
-2. mount new healthcheck to `/healthcheck/connected-to-warp.sh`:
+Update the `docker-compose.yml` file to mount new healthcheck to `/healthcheck/connected-to-warp.sh`:
 
 For example, the default `docker-compose.yml` file will be changed to:
 
@@ -43,7 +44,6 @@ services:
       - "1080:1080"
     environment:
       - WARP_SLEEP=2
-      - GOST_ARGS=-L :1080 -F=127.0.0.1:40000
       # - WARP_LICENSE_KEY= # optional
     cap_add:
       # Docker already have them, these are for podman users
